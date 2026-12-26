@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-26
+
+### Security
+
+- Zod request validation stops after 1000 errors, so a small payload can no
+  longer exhaust memory ([CVE-2023-54404](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)).
+  Arrays inside `z.union` / `.catch()` are not covered. `zod` stays on 3.x to
+  avoid breaking changes, so `npm audit` still reports the advisory.
+
+### Changed
+
+- Minor and patch dependency upgrades; pnpm 12.
+
 ## [3.0.1] - 2026-05-17
 
 Docs-only patch release: aligns the package documentation with public OSS
@@ -137,6 +150,7 @@ bundled runtime dependencies.
 For releases before 2.3.4 see the [Git history](https://github.com/sacconazzo/directus-extension-api-docs/commits/main).
 
 [Unreleased]: https://github.com/sacconazzo/directus-extension-api-docs/compare/v3.0.1...HEAD
+[3.1.0]: https://github.com/sacconazzo/directus-extension-api-docs/compare/v3.0.2...v3.1.0
 [3.0.1]: https://github.com/sacconazzo/directus-extension-api-docs/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/sacconazzo/directus-extension-api-docs/releases/tag/v3.0.0
 [2.3.4]: https://github.com/sacconazzo/directus-extension-api-docs/releases/tag/v2.3.4

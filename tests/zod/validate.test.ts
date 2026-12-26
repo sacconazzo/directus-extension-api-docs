@@ -199,3 +199,36 @@ describe('zodValidator middleware — coercion behaviour', () => {
         expect(payload.errors[0]?.code).toBe('invalid_type');
     });
 });
+
+describe('zodValidator middleware — issue limit (CVE-2023-54404)', () => {
+    const numbers = (length: number) => Array.from({ length }, (_v, i) => i);
+
+    test.each([
+        [999, 999],
+        [1000, 1000],
+        [5000, 1000],
+    ])('%i invalid elements report %i errors, even with .max()', (count, reported) => {
+        const { res } = run(zodValidator({ body: z.array(z.string()).max(5000) }), { body: numbers(count) });
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(errorPayload(res).errors).toHaveLength(reported);
+    });
+
+    test.each([
+        ['union', z.union([z.array(z.string()), z.array(z.number())])],
+        ['catch', z.array(z.string()).catch([])],
+    ])('%s still accepts valid input past the limit', (_name, body) => {
+        expect(run(zodValidator({ body }), { body: numbers(5000) }).next).toHaveBeenCalledTimes(1);
+    });
+
+    test('rethrows errors raised inside a schema', () => {
+        const body = z.string().transform(() => {
+            throw new Error('boom');
+        });
+        expect(() => run(zodValidator({ body }), { body: 'x' })).toThrow('boom');
+    });
+
+    test('falls back to safeParse for non Zod 3 schemas', () => {
+        const body = { safeParse: () => ({ success: true, data: 'parsed' }) } as never;
+        expect(run(zodValidator({ body }), { body: 'raw' }).req.body).toBe('parsed');
+    });
+});
