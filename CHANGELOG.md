@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-26
+
+### Security
+
+- The limit on Zod validation errors introduced in 3.1.0 now also covers
+  `z.union` and `.catch()`, closing the remaining exposure to
+  [CVE-2023-54404](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) in the
+  request validator. `zod` stays on 3.x, so `npm audit` still reports the
+  advisory.
+
 ## [3.1.0] - 2026-12-26
 
 ### Security
@@ -149,7 +159,8 @@ bundled runtime dependencies.
 
 For releases before 2.3.4 see the [Git history](https://github.com/sacconazzo/directus-extension-api-docs/commits/main).
 
-[Unreleased]: https://github.com/sacconazzo/directus-extension-api-docs/compare/v3.0.1...HEAD
+[Unreleased]: https://github.com/sacconazzo/directus-extension-api-docs/compare/v3.1.1...HEAD
+[3.1.1]: https://github.com/sacconazzo/directus-extension-api-docs/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/sacconazzo/directus-extension-api-docs/compare/v3.0.2...v3.1.0
 [3.0.1]: https://github.com/sacconazzo/directus-extension-api-docs/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/sacconazzo/directus-extension-api-docs/releases/tag/v3.0.0

@@ -220,6 +220,47 @@ describe('zodValidator middleware — issue limit (CVE-2023-54404)', () => {
         expect(run(zodValidator({ body }), { body: numbers(5000) }).next).toHaveBeenCalledTimes(1);
     });
 
+    test('issues retained by failed unions are bounded across the whole request', () => {
+        const retained: number[] = [];
+        const inner = z.union([z.array(z.string()), z.array(z.boolean())], {
+            errorMap: (issue, ctx) => {
+                if (issue.code === 'invalid_union') retained.push(...issue.unionErrors.map(e => e.issues.length));
+                return { message: ctx.defaultError };
+            },
+        });
+        const { res } = run(zodValidator({ body: z.array(inner) }), { body: [numbers(8000), numbers(8000), numbers(8000)] });
+        expect(errorPayload(res).errors.map(e => [e.path, e.code])).toEqual([
+            ['/body/0', 'invalid_union'],
+            ['/body/1', 'invalid_union'],
+            ['/body/2', 'invalid_union'],
+        ]);
+        expect(retained).toEqual([8000, 2000, 1, 1, 1, 1]);
+    });
+
+    test('branches discarded by a successful union do not use up the limit', () => {
+        const short = z.string().min(3).regex(/^a/);
+        const body = z.object({ ok: z.array(z.union([z.string(), z.number()])), ko: z.union([short, z.number()]) });
+        const { res } = run(zodValidator({ body }), { body: { ok: numbers(20000), ko: 'b' } });
+        expect(errorPayload(res).errors.map(e => e.code)).toEqual(['too_small', 'invalid_string']);
+    });
+
+    test('catch() receives a bounded error', () => {
+        let count = 0;
+        const body = z.array(z.string()).catch(({ error }) => {
+            count = error.issues.length;
+            return [];
+        });
+        const { req } = run(zodValidator({ body }), { body: numbers(20000) });
+        expect(req.body).toEqual([]);
+        expect(count).toBe(10000);
+    });
+
+    test('schemas parsed outside the middleware keep every issue', () => {
+        const result = z.union([z.array(z.string()), z.array(z.boolean())]).safeParse(numbers(20000));
+        const issue = result.error?.issues[0];
+        expect(issue?.code === 'invalid_union' && issue.unionErrors.map(e => e.issues.length)).toEqual([20000, 20000]);
+    });
+
     test('rethrows errors raised inside a schema', () => {
         const body = z.string().transform(() => {
             throw new Error('boom');
